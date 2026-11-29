@@ -15,7 +15,7 @@ def main(page: ft.Page):
         except: pass
 
     themes = ["#00ff88", "#00d4ff", "#b829ff", "#ff2a6d"]
-    st = {"t": 0, "cid": None}
+    st = {"t": 0, "cid": None, "voice": True}
     def chat_ui(user):
         page.controls.clear()
         c = themes[st["t"]]
@@ -74,7 +74,7 @@ def main(page: ft.Page):
         def theme_fn(e):
             st["t"] = (st["t"] + 1) % 4
             nc = themes[st["t"]]
-            title.color = status.color = send_btn.bgcolor = b1.icon_color = b2.icon_color = b3.icon_color = nc
+            title.color = status.color = send_btn.bgcolor = bv.icon_color = b1.icon_color = b2.icon_color = b3.icon_color = nc
             render()
             page.update()
 
@@ -85,6 +85,7 @@ def main(page: ft.Page):
             auth_ui()
 
         b1 = ft.IconButton(ft.Icons.CHAT_BUBBLE_OUTLINE, icon_color=c, on_click=lambda e: (render(), setattr(drawer, "open", True), page.update()))
+        bv = ft.IconButton(ft.Icons.VOLUME_UP, icon_color=c, on_click=lambda e: (st.update({"voice": not st["voice"]}), setattr(bv, "icon", ft.Icons.VOLUME_UP if st["voice"] else ft.Icons.VOLUME_OFF), page.update()))
         b2 = ft.IconButton(ft.Icons.PALETTE, icon_color=c, on_click=theme_fn)
         b3 = ft.IconButton(ft.Icons.LOGOUT, icon_color=c, on_click=out_fn)
         def send_fn(e):
@@ -111,6 +112,12 @@ def main(page: ft.Page):
             dn = load()
             dn["c"][user][st["cid"]]["m"].append({"r": "b", "x": ans})
             save(dn)
+            if st["voice"]:
+                try:
+                    vq = urllib.parse.quote(ans[:200])
+                    page.overlay.clear()
+                    page.overlay.append(ft.Audio(src="https://google.com" + vq, autoplay=True))
+                except: pass
             status.value = f"АККАУНТ: {user}"
             render()
             page.update()
@@ -118,7 +125,7 @@ def main(page: ft.Page):
         inp = ft.TextField(hint_text="Запрос...", expand=True, border_radius=12, bgcolor="#161625", on_submit=send_fn)
         send_btn = ft.Container(content=ft.Text("OK", color="black", weight="bold"), bgcolor=c, padding=14, border_radius=12, on_click=send_fn)
         page.add(ft.SafeArea(expand=True, content=ft.Container(padding=15, expand=True, content=ft.Column([
-            ft.Row([b1, ft.Column([title, status], expand=True), b2, b3]),
+            ft.Row([b1, ft.Column([title, status], expand=True), bv, b2, b3]),
             ft.Divider(color="#222"), chat, ft.Row([inp, send_btn])
         ], expand=True))))
         page.update()
