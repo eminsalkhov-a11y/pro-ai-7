@@ -58,6 +58,17 @@ def main(page: ft.Page):
         page.open(dlg)
 
     def open_chat(username):
+        def show_help_msg(e):
+            nc = themes[current]
+            help_txt = (
+                "ИНСТРУКЦИЯ PRO-AI 7 ИИ:\n"
+                "1. Аккаунт сохраняется на устройстве автоматически.\n"
+                "2. Введите запрос внизу и нажмите OK (нужен интернет).\n"
+                "3. Иконка палитры вверху меняет неоновый цвет темы.\n"
+                "4. Кнопка выхода вверху позволяет сменить аккаунт."
+            )
+            chat.controls.append(ft.Container(content=ft.Text(help_txt, color=nc), bgcolor="#12121f", padding=12, border_radius=12))
+            page.update()
         page.controls.clear()
         c = themes[current[0]]
 
@@ -91,7 +102,7 @@ def main(page: ft.Page):
             save_db(db)
             show_auth()
 
-        help_btn = ft.IconButton(icon=ft.Icons.HELP_OUTLINE, icon_color=c, on_click=open_help)
+        help_btn = ft.IconButton(icon=ft.Icons.HELP_OUTLINE, icon_color=c, on_click=show_help_msg)
         theme_btn = ft.IconButton(icon=ft.Icons.PALETTE, icon_color=c, on_click=change_theme)
         logout_btn = ft.IconButton(icon=ft.Icons.LOGOUT, icon_color=c, on_click=logout)
 
