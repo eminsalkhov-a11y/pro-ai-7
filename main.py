@@ -52,7 +52,7 @@ def main(page: ft.Page):
     send_btn = ft.Container(
         content=ft.Text("OK", color="black", weight=ft.FontWeight.BOLD),
         bgcolor=themes[0],
-        padding=ft.padding.symmetric(horizontal=18, vertical=14),
+        padding=14,
         border_radius=12,
         on_click=send_msg
     )
