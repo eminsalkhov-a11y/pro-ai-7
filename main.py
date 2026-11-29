@@ -101,8 +101,12 @@ def main(page: ft.Page):
             page.update()
             try:
                 q = urllib.parse.quote(f"Ты ИИ PRO-AI 7. Отвечай кратко. Вопрос: {txt}")
-                r = requests.get("https://" + "text.pollinations.ai/" + q, timeout=15)
-                ans = r.text.strip() if r.status_code == 200 else "Ошибка сервера."
+                ans = "Сервер занят, повтори."
+                for m in ["openai", "mistral", "llama"]:
+                    r = requests.get("https://" + "text.pollinations.ai/" + q + "?model=" + m, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+                    if r.status_code == 200 and r.text.strip():
+                        ans = r.text.strip()
+                        break
             except: ans = "Нет сети."
             dn = load()
             dn["c"][user][st["cid"]]["m"].append({"r": "b", "x": ans})
