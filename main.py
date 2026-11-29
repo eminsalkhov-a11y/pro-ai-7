@@ -116,7 +116,7 @@ def main(page: ft.Page):
                 try:
                     vq = urllib.parse.quote(ans[:200])
                     page.overlay.clear()
-                    page.overlay.append(ft.Audio(src="https://google.com" + vq, autoplay=True))
+                    page.overlay.append(ft.Audio(src="https://translate." + "://google.com" + vq, autoplay=True))
                 except: pass
             status.value = f"АККАУНТ: {user}"
             render()
