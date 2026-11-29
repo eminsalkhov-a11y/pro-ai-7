@@ -1,5 +1,5 @@
 import flet as ft
-import requests, urllib.parse
+import requests, urllib.parse, json, os
 
 def main(page: ft.Page):
     page.title = "PRO-AI 7 ИИ"
@@ -7,16 +7,55 @@ def main(page: ft.Page):
     page.bgcolor = "#0a0a0f"
     page.padding = 0
 
+    data_dir = os.getenv("FLET_APP_STORAGE_DATA") or "."
+    db_file = os.path.join(data_dir, "pro_ai_7_db.json")
+
+    def load_db():
+        try:
+            if os.path.exists(db_file):
+                with open(db_file, "r", encoding="utf-8") as f:
+                    return json.load(f)
+        except:
+            pass
+        return {"users": {}, "active": None}
+
+    def save_db(data):
+        try:
+            with open(db_file, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False)
+        except:
+            pass
+
     themes = ["#00ff88", "#00d4ff", "#b829ff", "#ff2a6d"]
     current = [0]
 
-    # --- ЭКРАН РЕГИСТРАЦИИ И ВХОДА ---
     auth_title = ft.Text("PRO-AI 7 ИИ", size=26, weight=ft.FontWeight.BOLD, color=themes[0])
     auth_sub = ft.Text("Авторизация в системе", size=14, color="#888899")
     auth_msg = ft.Text("", size=13, color="#ff2a6d")
 
     login_inp = ft.TextField(label="Логин или Email", border_radius=12, bgcolor="#161625")
     pass_inp = ft.TextField(label="Пароль", password=True, can_reveal_password=True, border_radius=12, bgcolor="#161625")
+
+    def open_help(e):
+        c = themes[current[0]]
+        dlg = ft.AlertDialog(
+            title=ft.Text("Инструкция PRO-AI 7 ИИ", color=c, weight=ft.FontWeight.BOLD),
+            content=ft.Column(
+                [
+                    ft.Text("1. Аккаунт: данные сохраняются на вашем устройстве автоматически.", size=13),
+                    ft.Text("2. Чат с ИИ: введите вопрос внизу и нажмите OK (требуется интернет).", size=13),
+                    ft.Text("3. Смена цвета: нажмите иконку палитры вверху для выбора темы.", size=13),
+                    ft.Text("4. Выход: кнопка со стрелкой вверху позволяет сменить аккаунт.", size=13),
+                ],
+                tight=True,
+                spacing=8
+            ),
+            actions=[
+                ft.TextButton("Понятно", on_click=lambda ev: page.close(dlg))
+            ],
+            bgcolor="#12121f"
+        )
+        page.open(dlg)
 
     def open_chat(username):
         page.controls.clear()
@@ -25,7 +64,7 @@ def main(page: ft.Page):
         chat = ft.ListView(expand=True, spacing=10, auto_scroll=True)
         chat.controls.append(
             ft.Container(
-                content=ft.Text(f"PRO-AI 7: Привет, {username}! Система активна.", color=c),
+                content=ft.Text(f"PRO-AI 7: Привет, {username}! Система активна. Нажми «?» вверху, если нужна инструкция.", color=c),
                 bgcolor="#12121f",
                 padding=12,
                 border_radius=12,
@@ -41,14 +80,18 @@ def main(page: ft.Page):
             title.color = nc
             status.color = nc
             send_btn.bgcolor = nc
+            help_btn.icon_color = nc
             theme_btn.icon_color = nc
             logout_btn.icon_color = nc
             page.update()
 
         def logout(e):
-            page.client_storage.remove("active_user")
+            db = load_db()
+            db["active"] = None
+            save_db(db)
             show_auth()
 
+        help_btn = ft.IconButton(icon=ft.Icons.HELP_OUTLINE, icon_color=c, on_click=open_help)
         theme_btn = ft.IconButton(icon=ft.Icons.PALETTE, icon_color=c, on_click=change_theme)
         logout_btn = ft.IconButton(icon=ft.Icons.LOGOUT, icon_color=c, on_click=logout)
 
@@ -66,9 +109,13 @@ def main(page: ft.Page):
 
             try:
                 prompt = urllib.parse.quote(f"Ты бортовой ИИ PRO-AI 7. Отвечай кратко в 1-2 предложения. Вопрос: {txt}")
-                url = "https://" + "text.pollinations.ai/" + prompt + "?model=openai"
-                r = requests.get(url, timeout=15)
-                reply = r.text.strip() if r.status_code == 200 else "Ошибка сервера ИИ."
+                reply = "Сервер перегружен, повтори запрос."
+                for m in ["openai", "mistral", "llama"]:
+                    url = "https://" + "text.pollinations.ai/" + prompt + "?model=" + m
+                    r = requests.get(url, timeout=15)
+                    if r.status_code == 200 and r.text.strip():
+                        reply = r.text.strip()
+                        break
             except:
                 reply = "Нет связи с интернетом."
             reply = reply.replace("плейтинг", "")
@@ -90,7 +137,7 @@ def main(page: ft.Page):
 
         layout = ft.Column(
             [
-                ft.Row([ft.Column([title, status], expand=True), theme_btn, logout_btn]),
+                ft.Row([ft.Column([title, status], expand=True), help_btn, theme_btn, logout_btn]),
                 ft.Divider(color="#222233"),
                 chat,
                 ft.Row([msg_input, send_btn])
@@ -107,22 +154,23 @@ def main(page: ft.Page):
             auth_msg.value = "Логин от 3 символов, пароль от 4!"
             page.update()
             return
-        users = page.client_storage.get("users_db") or {}
-        if u in users:
+        db = load_db()
+        if u in db["users"]:
             auth_msg.value = "Этот логин уже занят!"
             page.update()
             return
-        users[u] = p
-        page.client_storage.set("users_db", users)
-        page.client_storage.set("active_user", u)
+        db["users"][u] = p
+        db["active"] = u
+        save_db(db)
         open_chat(u)
 
     def do_login(e):
         u = login_inp.value.strip()
         p = pass_inp.value.strip()
-        users = page.client_storage.get("users_db") or {}
-        if users.get(u) == p and u != "":
-            page.client_storage.set("active_user", u)
+        db = load_db()
+        if db["users"].get(u) == p and u != "":
+            db["active"] = u
+            save_db(db)
             open_chat(u)
         else:
             auth_msg.value = "Неверный логин или пароль!"
@@ -163,9 +211,9 @@ def main(page: ft.Page):
         page.add(ft.SafeArea(ft.Container(content=card, alignment=ft.Alignment.CENTER, expand=True), expand=True))
         page.update()
 
-    saved = page.client_storage.get("active_user")
-    if saved:
-        open_chat(saved)
+    db = load_db()
+    if db.get("active"):
+        open_chat(db["active"])
     else:
         show_auth()
 
