@@ -1,0 +1,28 @@
+name: Build APK
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Install Flet and Build APK
+        run: |
+          pip install flet
+          flet build apk --project "pro_ai_7" --product "PRO-AI 7 ИИ" --org "ru.proai7.app"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRO-AI-7-APK
+          path: build/apk/*.apk
