@@ -49,7 +49,13 @@ def main(page: ft.Page):
         page.update()
 
     msg_input = ft.TextField(hint_text="Введи запрос...", expand=True, border_radius=12, bgcolor="#161625", on_submit=send_msg)
-    send_btn = ft.ElevatedButton("OK", bgcolor=themes[0], color="black", on_click=send_msg)
+    send_btn = ft.Container(
+        content=ft.Text("OK", color="black", weight=ft.FontWeight.BOLD),
+        bgcolor=themes[0],
+        padding=ft.padding.symmetric(horizontal=18, vertical=14),
+        border_radius=12,
+        on_click=send_msg
+    )
 
     page.add(ft.Row([ft.Column([title, status], expand=True), theme_btn]), ft.Divider(color="#222233"), chat, ft.Row([msg_input, send_btn]))
 
