@@ -44,7 +44,7 @@ def main(page: ft.Page):
             reply = "Нет связи с интернетом."
         reply = reply.replace("плейтинг", "")
 
-        chat.controls.append(ft.Container(content=ft.Text(f"PRO-AI 7: {reply}", color=c), bgcolor="#12121f", border=ft.border.all(1, c), padding=12, border_radius=12))
+        chat.controls.append(ft.Container(content=ft.Text(f"PRO-AI 7: {reply}", color=c), bgcolor="#12121f", padding=12, border_radius=12))
         status.value = "СИСТЕМА АКТИВНА"
         page.update()
 
